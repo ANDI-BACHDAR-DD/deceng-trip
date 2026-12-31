@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.DS_Store
+# Written by the build
+public/sw.js
+public/maplibre

@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+/* Every colour goes through these names. Colours with "-ink" are for words, the others for areas. */
+:root {
+  --canvas: #060912;
+  --glass: rgb(13 19 34 / 0.8);
+  --solid: #0d1322;
+  --well: rgb(255 255 255 / 0.045);
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.18);
+  --ink: #f2f6fc;
+  --muted: #a5b5cc;
+  --faint: #7d8fab;
+  --sky: #0ea5e9;
+  --sky-ink: #38bdf8;
+  --mint: #10b981;
+  --mint-ink: #34d399;
+  --amber: #f59e0b;
+  --amber-ink: #fbbf24;
+  --rose: #f43f5e;
+  --rose-ink: #fb7185;
+  --on: #04121d;
+  --shade: 0 20px 50px rgb(0 0 0 / 0.65);
+  --bloom: radial-gradient(90% 460px at 78% -90px, rgb(14 165 233 / 0.3), transparent 72%), radial-gradient(70% 380px at 8% -40px, rgb(56 96 235 / 0.2), transparent 70%), radial-gradient(120% 520px at 50% calc(100% + 260px), rgb(16 185 129 / 0.16), transparent 70%);
+  color-scheme: dark;
+}
+[data-light="day"] {
+  --canvas: #e9f0f8;
+  --glass: rgb(255 255 255 / 0.84);
+  --solid: #ffffff;
+  --well: rgb(11 30 60 / 0.045);
+  --line: rgb(11 30 60 / 0.1);
+  --line-strong: rgb(11 30 60 / 0.24);
+  --ink: #0b1526;
+  --muted: #41536c;
+  --faint: #596b84;
+  --sky-ink: #0369a1;
+  --mint-ink: #047857;
+  --amber-ink: #a14a05;
+  --rose-ink: #be123c;
+  --shade: 0 18px 40px rgb(24 56 104 / 0.13);
+  --bloom: radial-gradient(90% 460px at 78% -90px, rgb(14 165 233 / 0.32), transparent 72%), radial-gradient(70% 380px at 8% -40px, rgb(255 190 92 / 0.32), transparent 70%);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-glass: var(--glass);
+  --color-solid: var(--solid);
+  --color-well: var(--well);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-sky: var(--sky);
+  --color-sky-ink: var(--sky-ink);
+  --color-mint: var(--mint);
+  --color-mint-ink: var(--mint-ink);
+  --color-amber: var(--amber);
+  --color-amber-ink: var(--amber-ink);
+  --color-rose: var(--rose);
+  --color-rose-ink: var(--rose-ink);
+  --color-on: var(--on);
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+@layer base {
+  * { -webkit-tap-highlight-color: transparent; }
+  html { background: var(--canvas); -webkit-text-size-adjust: 100%; }
+  body { min-height: 100dvh; color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--bloom); pointer-events: none; }
+  button, a, summary, label { touch-action: manipulation; }
+  button:not(:disabled), select { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--sky-ink); outline-offset: 2px; }
+  h1, h2, h3 { letter-spacing: -0.03em; text-wrap: balance; }
+  ::selection { background: var(--sky); color: var(--on); }
+}
+
+@utility glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: var(--shade);
+  backdrop-filter: blur(40px);
+}
+/* Figures that stand below each other line up. */
+@utility figures {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+}
+
+/*
+ * A boarding pass: two pieces with half a hole cut out of each corner where they meet. The holes are really cut, so whatever
+ * lies behind shows through. The pieces stand above each other, and beside each other with `.pass-wide` on a large screen.
+ */
+.pass { --hole: 13px; }
+.pass > * { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(40px); }
+.pass { filter: drop-shadow(0 18px 26px rgb(0 0 0 / 0.42)); }
+[data-light="day"] .pass { filter: drop-shadow(0 14px 22px rgb(24 56 104 / 0.13)); }
+.pass > :first-child {
+  border-bottom: 0;
+  border-radius: 28px 28px 0 0;
+  background-image: radial-gradient(circle at 0 100%, transparent calc(var(--hole) - 0.5px), var(--line-strong) var(--hole), transparent calc(var(--hole) + 1px)), radial-gradient(circle at 100% 100%, transparent calc(var(--hole) - 0.5px), var(--line-strong) var(--hole), transparent calc(var(--hole) + 1px));
+  background-origin: border-box;
+  mask: radial-gradient(circle at 0 100%, transparent var(--hole), #000 calc(var(--hole) + 0.5px)) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--hole), #000 calc(var(--hole) + 0.5px)) 100% 0 / 51% 100% no-repeat;
+}
+.pass > :last-child {
+  position: relative;
+  border-top: 0;
+  border-radius: 0 0 28px 28px;
+  background-image: radial-gradient(circle at 0 0, transparent calc(var(--hole) - 0.5px), var(--line-strong) var(--hole), transparent calc(var(--hole) + 1px)), radial-gradient(circle at 100% 0, transparent calc(var(--hole) - 0.5px), var(--line-strong) var(--hole), transparent calc(var(--hole) + 1px));
+  background-origin: border-box;
+  mask: radial-gradient(circle at 0 0, transparent var(--hole), #000 calc(var(--hole) + 0.5px)) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 0, transparent var(--hole), #000 calc(var(--hole) + 0.5px)) 100% 0 / 51% 100% no-repeat;
+}
+.pass > :last-child::before {
+  content: "";
+  position: absolute;
+  inset: -1px 22px auto;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 6px, transparent 6px 12px);
+}
+@media (min-width: 1024px) {
+  .pass-wide { display: grid; grid-template-columns: 1fr 268px; }
+  .pass-wide > :first-child {
+    border: 1px solid var(--line);
+    border-right: 0;
+    border-radius: 32px 0 0 32px;
+    background-image: radial-gradient(circle at 100% 0, transparent calc(var(--hole) - 0.5px), var(--line-strong) var(--hole), transparent calc(var(--hole) + 1px)), radial-gradient(circle at 100% 100%, transparent calc(var(--hole) - 0.5px), var(--line-strong) var(--hole), transparent calc(var(--hole) + 1px));
+    mask: radial-gradient(circle at 100% 0, transparent var(--hole), #000 calc(var(--hole) + 0.5px)) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--hole), #000 calc(var(--hole) + 0.5px)) 0 100% / 100% 51% no-repeat;
+  }
+  .pass-wide > :last-child {
+    border: 1px solid var(--line);
+    border-left: 0;
+    border-radius: 0 32px 32px 0;
+    background-image: radial-gradient(circle at 0 0, transparent calc(var(--hole) - 0.5px), var(--line-strong) var(--hole), transparent calc(var(--hole) + 1px)), radial-gradient(circle at 0 100%, transparent calc(var(--hole) - 0.5px), var(--line-strong) var(--hole), transparent calc(var(--hole) + 1px));
+    mask: radial-gradient(circle at 0 0, transparent var(--hole), #000 calc(var(--hole) + 0.5px)) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 0 100%, transparent var(--hole), #000 calc(var(--hole) + 0.5px)) 0 100% / 100% 51% no-repeat;
+  }
+  .pass-wide > :last-child::before {
+    inset: 22px auto 22px -1px;
+    width: 2px;
+    height: auto;
+    background: repeating-linear-gradient(0deg, var(--line-strong) 0 6px, transparent 6px 12px);
+  }
+}
+
+@keyframes alarm { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
