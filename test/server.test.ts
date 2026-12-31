@@ -2,7 +2,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as ready, POST } from "@/app/api/ai/parse-travel/route";
 import { GET as rates } from "@/app/api/rates/route";
-import { draftsOf } from "@/lib/ask";
+import { draftsOf, zoneIn } from "@/lib/ask";
 import { bookingSchema, type FoundBooking } from "@/lib/travel-schema";
 import { limiter } from "@/server/limit";
 import { parseTravel } from "@/server/parse-travel";
@@ -37,6 +37,12 @@ describe("the reader with AI", () => {
     expect(log.mock.calls.flat().join(" ")).toContain("400 API key not valid");
     expect(log.mock.calls.flat().join(" ")).not.toContain("secret");
     log.mockRestore();
+  });
+  it("finds the time zone of a city without a code", () => {
+    expect([zoneIn("Yogya"), zoneIn("Jl. Contoh 5, Jakarta Pusat"), zoneIn("Zürich HB"), zoneIn("Jakarta - Denpasar Bali"), zoneIn("Somewhere"), zoneIn("")]).toEqual(["Asia/Jakarta", "Asia/Jakarta", "Europe/Zurich", undefined, undefined, undefined]);
+    const base = { ...event, from: { code: "", name: "Yogya" }, to: { code: "", name: "Jakarta" } };
+    const drafts = draftsOf(bookingSchema.parse({ events: [base, { ...base, kind: "stay", from: null, to: null, place: "Jalan Contoh 5 Jakarta" }] }) as FoundBooking, { start: "2027-01-14", home: "Asia/Jakarta", dest: "Europe/Zurich" });
+    expect(drafts.map(({ zone, endZone }) => [zone, endZone])).toEqual([["Asia/Jakarta", "Asia/Jakarta"], ["Asia/Jakarta", "Asia/Jakarta"]]);
   });
   it("takes time zones from the list of airports", () => {
     const [draft] = draftsOf(bookingSchema.parse({ events: [event] }) as FoundBooking, { start: "2027-01-14", home: "Asia/Jakarta", dest: "Europe/Zurich" });

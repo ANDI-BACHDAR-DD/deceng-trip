@@ -24,14 +24,23 @@ async function send(ask: Ask): Promise<unknown> {
 export const askBooking = async (ask: Omit<Ask, "kind">): Promise<FoundBooking> => bookingSchema.parse(await send({ ...ask, kind: "booking" }));
 export const askReceipt = async (ask: Omit<Ask, "kind">): Promise<FoundReceipt> => receiptSchema.parse(await send({ ...ask, kind: "receipt" }));
 
-/** Brings an answer into the shape that the app shows for review. The time zones come from the list of airports, never from the model. */
+const plain = (text: string) => ` ${text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(yogya|jogja|jogjakarta|jogyakarta)\b/g, "yogyakarta").replace(/[^a-z0-9]+/g, " ").trim()} `;
+const CITIES = [...AIRPORTS.values()].map(({ city, zone }) => ({ name: plain(city), zone }));
+/** The time zone of the one city that a text names. Nothing when it names none, or two in different zones. */
+export function zoneIn(text: string): string | undefined {
+  const words = plain(text);
+  const zones = new Set(CITIES.filter(({ name }) => words.includes(name)).map(({ zone }) => zone));
+  return zones.size === 1 ? [...zones][0] : undefined;
+}
+
+/** Brings an answer into the shape that the app shows for review. The time zones come from the list of airports and their cities, never from the model. */
 export function draftsOf(found: FoundBooking, setting: Setting): Draft[] {
   return found.events.map((event) => {
-    const [a, b] = [event.from, event.to].map((stop) => (stop ? AIRPORTS.get(stop.code.toUpperCase()) : undefined));
+    const [a, b] = [event.from, event.to].map((stop) => (stop ? AIRPORTS.get(stop.code.toUpperCase())?.zone ?? zoneIn(stop.name) : undefined));
     const stop = (part: Stop | null): Stop | null => (part && (part.code || part.name) ? { code: part.code.toUpperCase(), name: part.name || part.code } : null);
-    const zone = a?.zone ?? setting.dest;
+    const zone = a ?? zoneIn(event.place) ?? setting.dest;
     return {
-      kind: event.kind, title: event.title || "Without a name", date: event.date, time: event.time, zone, endDate: event.endDate ?? (event.kind === "stay" ? addDays(event.date, 1) : event.endTime ? event.date : null), endTime: event.endTime, endZone: b?.zone ?? zone,
+      kind: event.kind, title: event.title || "Without a name", date: event.date, time: event.time, zone, endDate: event.endDate ?? (event.kind === "stay" ? addDays(event.date, 1) : event.endTime ? event.date : null), endTime: event.endTime, endZone: b ?? zone,
       from: stop(event.from), to: stop(event.to), place: event.place, note: "",
       pass: { ref: event.reference, carrier: event.carrier, number: event.number, seat: event.seat, gate: event.gate, terminal: event.terminal, cabin: event.cabin, holder: event.holder },
       missing: [...(event.time || event.kind === "stay" ? [] : ["time"]), ...(event.reference ? [] : ["booking code"])],
