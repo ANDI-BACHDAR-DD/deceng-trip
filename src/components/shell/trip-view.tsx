@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Lost } from "@/components/app";
 import { TripSheet } from "@/components/hub/trip-sheet";
 import { Itinerary } from "@/components/itinerary/itinerary";
+import { Packing } from "@/components/packing/packing";
 import { Header } from "@/components/shell/header";
 import { Button } from "@/components/ui/button";
 import { Go } from "@/components/ui/go";
@@ -35,7 +36,7 @@ function Open({ trip, section }: { trip: Trip; section: Section }) {
           <div className="min-w-0"><h1 className="text-[24px] leading-[1.16] font-extrabold lg:text-[34px] lg:leading-[1.12]">{trip.name}</h1><p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] font-semibold text-muted"><span className={cn("figures font-bold", now.state === "over" ? "text-muted" : "text-sky-ink")}>{stageText(now)}</span><span className="figures">{trip.home.code} <span className="font-sans">to</span> {trip.dest.code}</span><span>{spanText(trip.start, trip.end)}</span></p></div>
           <Button size="icon" variant="ghost" className="-mt-1.5 -mr-2" aria-label="Change the trip" onClick={() => setEditing(true)}><Settings2 /></Button>
         </div>
-        {section === "itinerary" ? <Itinerary trip={trip} /> : <p className="text-[15px] text-muted">{NAMES[section]}</p>}
+        {section === "itinerary" ? <Itinerary trip={trip} /> : section === "packing" ? <Packing trip={trip} /> : <p className="text-[15px] text-muted">{NAMES[section]}</p>}
       </main>
       <TripNav id={trip.id} section={section} place="dock" />
       <TripSheet open={editing} trip={trip} onClose={() => setEditing(false)} />

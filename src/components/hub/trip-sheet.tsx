@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { box, Input, Select } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { COUNTRIES } from "@/data/places";
+import { PRESETS, presetFor } from "@/data/presets";
+import { fromPreset } from "@/lib/packing";
 import { amountInput, readAmount } from "@/lib/money";
 import { go, tripPath } from "@/lib/route";
 import { daysBetween, isDay } from "@/lib/time";
@@ -35,6 +37,7 @@ function Form({ trip, onClose }: { trip: Trip | null; onClose: () => void }) {
   const [base, setBase] = useState<Currency>(trip?.base ?? "IDR");
   const [budget, setBudget] = useState(trip?.budget ? amountInput(trip.budget, trip.base) : "");
   const [members, setMembers] = useState<Member[]>(trip?.members ?? [{ id: newId(), name: "" }]);
+  const [list, setList] = useState(true);
   const [tried, setTried] = useState(false);
   const amount = budget.trim() ? readAmount(budget, base) : null;
   const wrong = {
@@ -59,6 +62,7 @@ function Form({ trip, onClose }: { trip: Trip | null; onClose: () => void }) {
       onClose();
     } else {
       const id = create({ ...draft, base, budget: amount, limits: { ...DEFAULT_LIMITS } });
+      if (list) put("items", fromPreset(presetFor[kind], []).map((item) => ({ ...item, id: newId(), tripId: id })));
       onClose();
       go(tripPath(id));
     }
@@ -94,6 +98,7 @@ function Form({ trip, onClose }: { trip: Trip | null; onClose: () => void }) {
         <Select id="trip-base" label="Settle in" value={base} onChange={(event) => setBase(event.target.value as Currency)}>{CURRENCIES.map((code) => <option key={code}>{code}</option>)}</Select>
         <Input id="trip-budget" label="Budget for everybody" inputMode="decimal" value={budget} wrong={shown(wrong.budget)} placeholder="Optional" onChange={(event) => setBudget(event.target.value)} />
       </div>
+      {trip ? null : <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-semibold"><input type="checkbox" className="size-5 shrink-0 accent-(--sky)" checked={list} onChange={(event) => setList(event.target.checked)} />Start with the packing list: {PRESETS.find(({ id }) => id === presetFor[kind])!.name.toLowerCase()}</label>}
       {trip ? (
         <div className="flex flex-wrap gap-2 border-t border-line pt-5">
           <Button size="sm" onClick={() => { put("trips", [{ ...trip, archived: !trip.archived }]); say(trip.archived ? "Back among your trips" : "Moved to the archive"); onClose(); }}>{trip.archived ? <ArchiveRestore /> : <Archive />}{trip.archived ? "Take out of the archive" : "Archive"}</Button>
