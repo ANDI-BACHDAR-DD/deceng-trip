@@ -1,5 +1,5 @@
 import { rateOf, SHIPPED, type Rates } from "@/lib/rates";
-import { addDays, nextRace } from "@/lib/time";
+import { addDays, nearest, nextRace } from "@/lib/time";
 import { NO_PASS, type BillItem, type Currency, type Day, type Everything, type Expense, type Milestone, type PackItem, type Pass, type Split, type Trip, type TripEvent } from "@/lib/types";
 import { DEFAULT_LIMITS } from "@/lib/weight";
 import { placeBy } from "./places";
@@ -33,7 +33,8 @@ function build(trip: Trip, seeds: readonly EventSeed[], packed: (item: PackItem)
 
 export function zurich(today: Day, now: number, rates: Rates = SHIPPED): Everything {
   const id = "sample-zurich";
-  const start = addDays(today, 14);
+  // A Saturday, so that offices and the welcome day fall on working days.
+  const start = nearest(addDays(today, 14), 6);
   const trip: Trip = {
     id, updatedAt: now, name: "ETH Zurich Doctoral Orientation & Swiss Rail Expedition", kind: "study", home: placeBy("YIA")!, dest: placeBy("ZRH")!, start, end: addDays(start, 6),
     base: "CHF", budget: 250_000, members: [{ id: "andi", name: "Andi" }, { id: "citra", name: "Citra" }, { id: "yusuf", name: "Yusuf" }], limits: { ...DEFAULT_LIMITS }, sample: true, archived: false,

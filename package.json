@@ -1,6 +1,6 @@
 {
   "name": "deceng-trip",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Offline-first travel companion: itinerary, ticket wallet, baggage weights, shared expenses in several currencies and an emergency phrasebook",
   "type": "module",
@@ -28,6 +28,7 @@
     "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.98.0",
     "next": "^15.5.31",
+    "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -101,6 +101,12 @@ export function spanText(start: Day, end: Day): string {
   return `${dayText(start, start.slice(0, 4) === end.slice(0, 4) ? "short" : "full")} to ${dayText(end, "full")}`;
 }
 
+/** The day of that name that is closest to a day. 6 is Saturday. */
+export function nearest(day: Day, weekday: number): Day {
+  const off = (weekday - new Date(parse(day)).getUTCDay() + 7) % 7;
+  return addDays(day, off > 3 ? off - 7 : off);
+}
+
 /** The first Friday in May that is still ahead: the weekend of the Rinjani 100. */
 export function nextRace(today: Day): Day {
   for (let year = Number(today.slice(0, 4)); ; year++) {

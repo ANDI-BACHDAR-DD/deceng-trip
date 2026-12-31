@@ -7,7 +7,7 @@ import { database } from "@/db/client";
 import { readAll } from "@/db/records";
 import { seal, shred, unseal } from "@/db/vault";
 import { settle, shares, standings } from "@/lib/settle";
-import { addDays, isDay, isZone, moment } from "@/lib/time";
+import { addDays, daysBetween, isDay, isZone, moment } from "@/lib/time";
 import { load, loads } from "@/lib/weight";
 import { useTrips } from "@/stores/trips";
 import { useUi } from "@/stores/ui";
@@ -27,10 +27,18 @@ describe("the places", () => {
 });
 
 describe("the samples", () => {
-  it("start in two weeks and on the day before the race", () => {
+  it("start on a Saturday in about two weeks, and on the day before the race", () => {
     const [swiss, race] = samples(TODAY, 1);
-    expect(swiss!.trips[0]).toMatchObject({ start: "2027-01-14", end: "2027-01-20", home: { code: "YIA" }, dest: { code: "ZRH", zone: "Europe/Zurich" } });
+    expect(swiss!.trips[0]).toMatchObject({ start: "2027-01-16", end: "2027-01-22", home: { code: "YIA" }, dest: { code: "ZRH", zone: "Europe/Zurich" } });
     expect(race!.trips[0]).toMatchObject({ start: "2027-05-06", end: "2027-05-09", dest: { code: "LOP", zone: "Asia/Makassar" }, members: { length: 4 } });
+  });
+  it("are always ahead when they are made, on the right day of the week", () => {
+    for (let i = 0; i < 400; i++) {
+      const today = addDays(TODAY, i);
+      const [swiss, race] = samples(today, 1).map(({ trips }) => trips[0]!);
+      expect(new Date(swiss!.start).getUTCDay()).toBe(6);
+      expect([daysBetween(today, swiss!.start) >= 11, daysBetween(today, swiss!.start) <= 17, race!.start > today]).toEqual([true, true, true]);
+    }
   });
   it("hold together: ids, days, zones, and arrivals after departures", () => {
     for (const data of samples(TODAY, 1)) {
