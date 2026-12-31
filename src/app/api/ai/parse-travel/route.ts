@@ -1,4 +1,5 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { APICallError, RetryError } from "ai";
 import { askSchema, MAX_IMAGE, MAX_TEXT } from "@/lib/travel-schema";
 import { limiter } from "@/server/limit";
 import { parseTravel } from "@/server/parse-travel";
@@ -28,8 +29,15 @@ export async function POST(request: Request): Promise<Response> {
     const found = await parseTravel(createGoogleGenerativeAI({ apiKey })(MODEL), ask.data, AbortSignal.any([request.signal, AbortSignal.timeout(40_000)]));
     return Response.json(found, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    // The reason goes to the log of the owner. It never holds the document.
-    console.error("parse-travel", error instanceof Error ? error.name : "unknown");
+    const last = RetryError.isInstance(error) ? error.lastError : error;
+    if (APICallError.isInstance(last)) {
+      // What Google says about the request goes to the log of the owner. The document is not part of it.
+      console.error("parse-travel", last.statusCode ?? 0, last.message.slice(0, 300));
+      if (last.statusCode === 429) return answer("The free amount of the AI is used up for now. Try again later", 503);
+      if (last.statusCode === 401 || last.statusCode === 403 || /api key/i.test(last.message)) return answer("Google does not accept the key of this site", 503);
+      return answer("The AI is not available at the moment", 502);
+    }
+    console.error("parse-travel", last instanceof Error ? last.name : "unknown");
     return answer("The AI could not read this", 502);
   }
 }

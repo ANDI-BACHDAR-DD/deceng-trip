@@ -20,6 +20,24 @@ describe("the reader with AI", () => {
     expect(prompt.match(/<\/document>/g)).toHaveLength(1);
     await expect(parseTravel(model(JSON.stringify({ events: [{ ...event, time: "quarter past two" }] })), { kind: "booking", text: "x", start: "2027-01-14" })).rejects.toThrow();
   });
+  it("asks with a plain shape, and tidies what comes back", async () => {
+    const mock = model(JSON.stringify({ events: [{ ...event, time: "2:10", endTime: "06:45:00", cabin: "x".repeat(500) }] }));
+    const found = (await parseTravel(mock, { kind: "booking", text: "x", start: "2027-01-14" })) as FoundBooking;
+    expect(found.events[0]).toMatchObject({ time: "02:10", endTime: "06:45", cabin: "x".repeat(60) });
+    const format = JSON.stringify(mock.doGenerateCalls[0]!.responseFormat);
+    expect(format).toContain("HH:MM");
+    expect(format).not.toMatch(/"(pattern|maxLength|maxItems|additionalProperties|\$schema)":/);
+  });
+  it("tells the owner why Google refused, and never shows the document", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test");
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", async () => Response.json({ error: { code: 400, message: "API key not valid", status: "INVALID_ARGUMENT" } }, { status: 400 }));
+    const response = await post({ kind: "booking", text: "my secret plan", start: "2027-01-14" }, { "x-real-ip": "7.7.7.7" });
+    expect([response.status, await response.json()]).toEqual([503, { error: "Google does not accept the key of this site" }]);
+    expect(log.mock.calls.flat().join(" ")).toContain("400 API key not valid");
+    expect(log.mock.calls.flat().join(" ")).not.toContain("secret");
+    log.mockRestore();
+  });
   it("takes time zones from the list of airports", () => {
     const [draft] = draftsOf(bookingSchema.parse({ events: [event] }) as FoundBooking, { start: "2027-01-14", home: "Asia/Jakarta", dest: "Europe/Zurich" });
     expect(draft).toMatchObject({ zone: "Asia/Qatar", endZone: "Europe/Zurich", missing: [], pass: { ref: "Q7XK2M" } });

@@ -2,9 +2,10 @@ import { z } from "zod";
 import { CURRENCIES, EVENT_KINDS } from "./types";
 
 /** What goes to the server when somebody asks for the AI, and what comes back. Both sides check it. */
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
-const text = (most: number) => z.string().max(most);
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("YYYY-MM-DD");
+/** A model writes 7:30 or 07:30:00 now and then. That is the same time. */
+const clock = z.string().overwrite((value) => value.trim().replace(/^(\d):/, "0$1:").replace(/^(\d\d:\d\d):\d\d$/, "$1")).regex(/^([01]\d|2[0-3]):[0-5]\d$/).describe("HH:MM in 24 hours");
+const text = (most: number) => z.string().overwrite((value) => value.trim().slice(0, most));
 
 export const MAX_TEXT = 20_000;
 /** A picture of 3 MB, written in Base64. The hosting takes no more than 4.5 MB in one request. */
